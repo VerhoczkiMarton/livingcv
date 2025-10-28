@@ -15,9 +15,10 @@ interface ClerkWebhookEvent {
 export async function POST(req: Request) {
   console.log("Handling /api/webhooks/clerk POST request")
   const payload = await req.json();
-  console.log(`POST /api/webhooks/clerk - Request payload: ${payload}`)
+  console.log("POST /api/webhooks/clerk - Request payload:", JSON.stringify(payload, null, 2));
   const headersList = await headers();
-  console.log(`POST /api/webhooks/clerk - Request headers: ${headersList}`)
+  console.log("POST /api/webhooks/clerk - Request headers:");
+  headersList.forEach((value, key) => console.log(`  ${key}: ${value}`));
   const heads = {
     "svix-id": headersList.get("svix-id") || "",
     "svix-timestamp": headersList.get("svix-timestamp") || "",
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET || "");
   const evt = wh.verify(JSON.stringify(payload), heads) as ClerkWebhookEvent;
 
-  console.log(`POST /api/webhooks/clerk - Received event: ${evt}`)
+  console.log("POST /api/webhooks/clerk - Received event:", JSON.stringify(evt, null, 2));
   if (evt.type === "user.created") {
     console.log(`POST /api/webhooks/clerk - Received event is user.created`)
     const { id, email_addresses, first_name, last_name } = evt.data;
@@ -41,7 +42,13 @@ export async function POST(req: Request) {
       name,
     });
 
-    console.log(`POST /api/webhooks/clerk - Supabase insert operation complete. Result: ${result}`)
+    console.log("POST /api/webhooks/clerk - Supabase insert operation complete. Result:", result);
+
+    if (result.error) {
+      console.error("POST /api/webhooks/clerk - Supabase insert error:", result.error);
+    } else {
+      console.log("POST /api/webhooks/clerk - Supabase user inserted successfully:", result.data);
+    }
   }
 
   return new Response("Webhook processed", { status: 200 });
